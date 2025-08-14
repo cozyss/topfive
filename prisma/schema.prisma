@@ -1,0 +1,49 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://postgres:postgres@postgres/app" // hardcoded because it's an internal docker connection
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  createdAt    DateTime @default(now())
+  name         String
+  email        String?  @unique
+  passwordHash String?
+  tasks        Task[]
+}
+
+model Task {
+  id                Int       @id @default(autoincrement())
+  createdAt         DateTime  @default(now())
+  description       String
+  isCompleted       Boolean   @default(false)
+  aiImportanceScore Float?    // AI-generated importance score (0-1)
+  isInTopFive       Boolean   @default(false)
+  topFivePosition   Int?      // 1-5 for manual ordering in top five
+  userId            Int
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taskTags          TaskTag[]
+}
+
+model Tag {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  taskTags TaskTag[]
+}
+
+model TaskTag {
+  id     Int  @id @default(autoincrement())
+  taskId Int
+  tagId  Int
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  tag    Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, tagId])
+}
